@@ -12,17 +12,16 @@ Praeguseks on olemas:
 - Django `cinema` rakendus ning PostgreSQL-iga ühendatud mudelid;
 - Django migratsioonid andmebaasi skeemi loomiseks ja muutmiseks;
 - tervisekontrolli otspunkt `GET /api/cinema/`;
-- filmide, kinode, saalide ja seansside ainult lugemiseks mõeldud API-otspunktid;
+- filmide, kinode, saalide ja seansside lugemis-API;
+- seansi vabade istekohtade päring ning külalisena broneeringu loomise API;
 - `seed_demo` käsk seotud näidisandmete loomiseks;
 - Vue kasutajaliides avalehe, filmide, kinode, žanrite, kasutaja, broneerimise
   ja kinokava vaadetega;
 - avalehel tulevaste seanssidega filmide loend ning filmide vaates žanri ja
-  seansi tüübi filtrid.
+  seansi tüübi filtrid, broneerimisvaates istekoha valik.
 
-Backendis puuduvad veel autentimine, broneerimise ja maksete töövood ning nende
-kirjutamis-otspunktid. Kinode, žanrite, kasutaja, broneerimise ja kinokava
-vaated on praegu osaliselt realiseeritud ning nende täielik funktsionaalsus
-on järgmine arendusetapp.
+Autentimine ja maksete töövoog pole veel rakendatud. Broneering luuakse
+praegu külalisena ning seotakse sisestatud kontaktandmetega.
 
 ## Tehnoloogiad
 
@@ -69,6 +68,11 @@ Frontend kasutab vaikimisi backend'i aadressi `http://localhost:8000`.
 Teise aadressi kasutamiseks määra enne frontendi käivitamist
 `VITE_API_URL`. Docker Compose'i seadistus määrab selle väärtuseks
 `http://localhost:8000`.
+
+Broneerimisvaates saab valida tulevase seansi, märkida vabad istekohad ja
+luua külalisbroneeringu. Selleks küsib vorm ees- ja perekonnanime, e-posti
+aadressi ning telefoni. Kasutajakonto, autentimine ja makse pole veel
+rakendatud.
 
 Tervisekontrolli õnnestunud vastus on:
 

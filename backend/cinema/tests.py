@@ -1,3 +1,7 @@
+import json
+from datetime import timedelta
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.db.models import PROTECT
 from django.db.models.deletion import ProtectedError
@@ -5,6 +9,7 @@ from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import (
     BookedSeat,
@@ -412,3 +417,136 @@ class BookingCancellationTests(TestCase):
         )
         with self.assertRaises(ValidationError):
             invalid_booking.full_clean()
+
+
+class BookingEndpointTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.cinema = Cinema.objects.create(
+            name='Seat Selection Cinema',
+            street_address='Seat Street 1',
+            city='Tallinn',
+            postal_code='10111',
+            country='Eesti',
+        )
+        cls.hall = CinemaHall.objects.create(
+            cinema=cls.cinema,
+            name='Seat Selection Hall',
+            screen_type='2D',
+            capacity=2,
+        )
+        cls.movie = Movie.objects.create(title='Seat Selection Movie')
+        cls.screening = Screening.objects.create(
+            movie=cls.movie,
+            hall=cls.hall,
+            start_time=timezone.now() + timedelta(days=1),
+            end_time=timezone.now() + timedelta(days=1, minutes=100),
+            base_price='12.50',
+        )
+        cls.seats = [
+            Seat.objects.create(hall=cls.hall, row='A', number=number)
+            for number in (1, 2)
+        ]
+
+    def booking_payload(self, seat_ids):
+        return {
+            'screening_id': self.screening.id,
+            'seat_ids': seat_ids,
+            'first_name': 'Test',
+            'last_name': 'Customer',
+            'phone_number': '+372 5550000',
+            'email': 'customer@example.com',
+        }
+
+    def test_screening_seats_include_live_availability(self):
+        booking = Booking.objects.create(
+            user=User.objects.create(
+                username='existing-customer',
+                first_name='Existing',
+                last_name='Customer',
+                phone_number='5550000',
+                email='existing@example.com',
+                password_hash='test-hash',
+            ),
+            screening=self.screening,
+            total='12.50',
+        )
+        BookedSeat.objects.create(
+            booking=booking,
+            screening=self.screening,
+            seat=self.seats[0],
+            price='12.50',
+        )
+
+        response = self.client.get(
+            reverse('cinema:screening-seats', args=[self.screening.id]),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()['seats'],
+            [
+                {'id': self.seats[0].id, 'row': 'A', 'number': 1, 'available': False},
+                {'id': self.seats[1].id, 'row': 'A', 'number': 2, 'available': True},
+            ],
+        )
+
+    def test_booking_creates_guest_user_and_reserves_selected_seats(self):
+        response = self.client.post(
+            reverse('cinema:create-booking'),
+            data=json.dumps(self.booking_payload([seat.id for seat in self.seats])),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        booking = Booking.objects.get(pk=response.json()['booking_id'])
+        self.assertEqual(booking.total, Decimal('25.00'))
+        self.assertEqual(booking.booked_seats.count(), 2)
+        self.assertEqual(booking.user.email, 'customer@example.com')
+
+    def test_booking_rejects_an_already_reserved_seat(self):
+        existing_booking = Booking.objects.create(
+            user=User.objects.create(
+                username='existing-customer',
+                first_name='Existing',
+                last_name='Customer',
+                phone_number='5550000',
+                email='existing@example.com',
+                password_hash='test-hash',
+            ),
+            screening=self.screening,
+            total='12.50',
+        )
+        BookedSeat.objects.create(
+            booking=existing_booking,
+            screening=self.screening,
+            seat=self.seats[0],
+            price='12.50',
+        )
+
+        response = self.client.post(
+            reverse('cinema:create-booking'),
+            data=json.dumps(self.booking_payload([self.seats[0].id])),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(Booking.objects.count(), 1)
+
+    def test_booking_rejects_seats_from_another_hall(self):
+        other_hall = CinemaHall.objects.create(
+            cinema=self.cinema,
+            name='Other Hall',
+            screen_type='2D',
+            capacity=1,
+        )
+        other_seat = Seat.objects.create(hall=other_hall, row='A', number=1)
+
+        response = self.client.post(
+            reverse('cinema:create-booking'),
+            data=json.dumps(self.booking_payload([other_seat.id])),
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Booking.objects.count(), 0)
