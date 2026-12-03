@@ -47,14 +47,24 @@ Avalikud kataloogi lugemis-otspunktid:
 | `GET` | `/api/cinema/halls/<id>/` | Üks saal |
 | `GET` | `/api/cinema/screenings/` | Seansside loend koos filmi, saali ja kino nimedega |
 | `GET` | `/api/cinema/screenings/<id>/` | Üks seanss |
+| `GET` | `/api/cinema/screenings/<id>/seats/` | Seansi istekohtade loend koos saadavusega |
+| `POST` | `/api/cinema/bookings/` | Külalisbroneeringu loomine |
 
 Loendite JSON-kuju on `{"results": [...]}`. ID-ga detailpäring tagastab
 objekti otse või tundmatu ID korral HTTP 404. Kataloogi otspunktid lubavad
 GET- ja HEAD-päringuid ning tagastavad kirjutuspäringutele HTTP 405. Need ei
 väljasta kasutaja-, broneeringu- ega makseandmeid.
 
-Admini URL on `/admin/`, kuid eraldi autentimise, administraatori kasutaja
-loomise ega kirjutamis-otspunktide rakendust projekt praegu ei sisalda.
+Seansi istekohtade vastuses on iga koha `id`, rida, number ja `available`
+väärtus. Broneeringu päring võtab JSON-objekti väljadega `screening_id`,
+`seat_ids`, `first_name`, `last_name`, `email` ja `phone_number`. Edukas
+päring loob broneeringu staatusega `ootel` ning tagastab selle ID ja
+kogusumma. Juba broneeritud või vale saali istekohtade korral tagastatakse
+HTTP 409 või 400. See on külalisbroneering: vormi kontaktandmetest luuakse
+broneeringuga seotud kasutajakirje, kuid autentimist ega makset ei toimu.
+
+Admini URL on `/admin/`. Kasutajakonto autentimine, broneeringute vaatamine ja
+maksete töövoog pole praegu rakendatud.
 
 ### Frontend
 
@@ -71,12 +81,12 @@ Kasutusel on järgmised marsruudid:
 | `/kinod` | kinod | vaate alus on olemas |
 | `/kasutaja` | kasutaja | vaate alus on olemas |
 | `/zanrid` | žanrid | vaate alus on olemas |
-| `/broneerimine` | broneerimine | vaate alus on olemas |
+| `/broneerimine` | broneerimine | tulevase seansi valik, vabade kohtade kuvamine ja külalisbroneering |
 
-Filmi- ja avaleht kasutavad keskkonnamuutujat `VITE_API_URL`. Kui muutuja on
-määramata, kasutatakse arenduses aadressi `http://localhost:8000`. Need vaated
-laevad filmid ja seansid otspunktidest `/api/cinema/movies/` ning
-`/api/cinema/screenings/`.
+Filmi-, avalehe- ja broneerimisvaade kasutavad keskkonnamuutujat `VITE_API_URL`.
+Kui muutuja on määramata, kasutatakse arenduses aadressi
+`http://localhost:8000`. Filmide ning seansside andmed laetakse otspunktidest
+`/api/cinema/movies/` ja `/api/cinema/screenings/`.
 
 ## Andmemudel
 

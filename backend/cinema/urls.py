@@ -18,4 +18,10 @@ urlpatterns = [
         views.screening_detail,
         name='screening-detail',
     ),
+    path(
+        'screenings/<int:screening_id>/seats/',
+        views.screening_seats,
+        name='screening-seats',
+    ),
+    path('bookings/', views.create_booking, name='create-booking'),
 ]
