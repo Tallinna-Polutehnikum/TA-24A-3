@@ -78,10 +78,10 @@ printimine ning mitme organisatsiooni või kinoketi eraldi haldus.
 
 | ID | Nõue | Olek |
 | --- | --- | --- |
-| FR-12 | Autenditud kasutaja peab saama valida seansi ja ühe või mitu vaba istekohta. | Kavandatud |
-| FR-13 | Süsteem peab takistama sama istekoha broneerimist samale seansile rohkem kui üks kord. | Andmemudel olemas; töövoog kavandatud |
-| FR-14 | Süsteem peab arvutama broneeringu kogusumma valitud kohtade ja hindade põhjal. | Kavandatud |
-| FR-15 | Süsteem peab looma broneeringu olekuga ning seostama selle kasutaja, seansi ja broneeritud kohtadega. | Kavandatud |
+| FR-12 | Külastaja peab saama valida seansi ja ühe või mitu vaba istekohta ning esitada külalisbroneeringu. | Külalisbroneering olemas; kasutajakonto broneerimine kavandatud |
+| FR-13 | Süsteem peab takistama sama istekoha broneerimist samale seansile rohkem kui üks kord. | Olemas |
+| FR-14 | Süsteem peab arvutama broneeringu kogusumma valitud kohtade ja hindade põhjal. | Külalisbroneeringus olemas |
+| FR-15 | Süsteem peab looma ootel broneeringu ning seostama selle kasutaja, seansi ja broneeritud kohtadega. | Külalisbroneeringus olemas |
 | FR-16 | Süsteem peab talletama makse summa, meetodi, oleku, viite ja maksmise aja. | Andmemudel olemas; integratsioon kavandatud |
 | FR-17 | Kasutaja peab saama vaadata oma aktiivseid ja varasemaid broneeringuid. | Kavandatud |
 

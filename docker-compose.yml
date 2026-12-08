@@ -9,8 +9,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pro123}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-Admin} -d ${POSTGRES_DB:-appdb}"]
       interval: 5s
@@ -23,7 +21,7 @@ services:
       dockerfile: Dockerfile
     container_name: django_backend
     restart: unless-stopped
-    command: python manage.py runserver 0.0.0.0:8000
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     volumes:
       - ./backend:/app
     ports:
@@ -56,6 +54,36 @@ services:
       VITE_API_URL: http://localhost:8000
     depends_on:
       - backend
+
+  locust:
+    image: locustio/locust:2.42.0
+    container_name: locust_cinema
+    restart: "no"
+    volumes:
+      - ./tests/load:/mnt/locust
+    ports:
+      - "8089:8089"
+    environment:
+      LOCUST_HOST: http://backend:8000
+    command: -f /mnt/locust/locustfile.py --host http://backend:8000
+    depends_on:
+      - backend
+
+  pgbench:
+    image: postgres:16-alpine
+    profiles: ["tools"]
+    entrypoint: ["pgbench"]
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:-Admin}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-pro123}
+      PGDATABASE: ${PGBENCH_DATABASE:-cinema_pgbench}
+    volumes:
+      - ./tests/pgbench:/scripts
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres_data:
