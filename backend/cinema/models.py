@@ -85,6 +85,7 @@ class Movie(models.Model):
 	poster_url = models.CharField(max_length=500, db_column='plakati_url', null=True, blank=True)
 	trailer_url = models.CharField(max_length=500, db_column='treileri_url', null=True, blank=True)
 	is_featured = models.BooleanField(db_column='väikeväärtus', default=False)
+	is_active = models.BooleanField(default=True)
 	genres = models.ManyToManyField('Genre', through='MovieGenre', related_name='movies')
 
 	class Meta:
